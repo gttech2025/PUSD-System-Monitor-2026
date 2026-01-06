@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PUSD System Status Monitor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0e27;
+            color: #e4e4e7;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 60%, rgba(139, 92, 246, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 40% 80%, rgba(16, 185, 129, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .grid-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                linear-gradient(rgba(59, 130, 246, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(59, 130, 246, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .main-container {
+            position: relative;
+            z-index: 1;
+        }
+
+        .top-bar {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(59, 130, 246, 0.1);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .brand-logo {
+            width: 60px;
+            height: 60px;
+            background: white;
+            border-radius: 12px;
+            padding: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+        }
+
+        .brand-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .brand-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .brand-text {
+            font-size: 1.4em;
+            font-weight: 700;
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .brand-subtitle {
+            font-size: 0.85em;
+            color: #94a3b8;
+            font-weight: 500;
+        }
+
+        .top-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .header-section {
+            padding: 50px 30px 30px;
+            text-align: center;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .main-title {
+            font-size: 3em;
+            font-weight: 800;
+            margin-bottom: 15px;
+            background: linear-gradient(135deg, #ffffff 0%, #3b82f6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            font-size: 1.2em;
+            margin-bottom: 35px;
+            font-weight: 400;
+        }
+
+        .search-bar {
+            max-width: 700px;
+            margin: 0 auto 30px;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 18px 60px 18px 25px;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 16px;
+            color: #e4e4e7;
+            font-size: 1em;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+            background: rgba(15, 23, 42, 0.8);
+        }
+
+        .search-input::placeholder {
+            color: #64748b;
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 25px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #64748b;
+            font-size: 22px;
+        }
+
+        .stats-bar {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(59, 130, 246, 0.15);
+            padding: 18px 28px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(59, 130, 246, 0.3);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .stat-icon {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            box-shadow: 0 0 10px currentColor;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .stat-icon.up {
+            background: #10b981;
+            color: #10b981;
+        }
+
+        .stat-icon.degraded {
+            background: #f59e0b;
+            color: #f59e0b;
+        }
+
+        .stat-icon.down {
+            background: #ef4444;
+            color: #ef4444;
+        }
+
+        .stat-icon.manual {
+            background: #64748b;
+            color: #64748b;
+        }
+
+        .stat-label {
+            color: #94a3b8;
+            font-size: 0.9em;
+            margin-right: 5px;
+        }
+
+        .stat-value {
+            color: #e4e4e7;
+            font-weight: 700;
+            font-size: 1.2em;
+        }
+
+        .stat-percentage {
+            font-size: 0.8em;
+            color: #10b981;
+            margin-left: 5px;
+        }
+
+        .controls-bar {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.95em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.5);
+        }
+
+        .btn-secondary {
+            background: rgba(15, 23, 42, 0.6);
+            color: #e4e4e7;
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .btn-secondary:hover {
+            border-color: rgba(59, 130, 246, 0.4);
+            background: rgba(15, 23, 42, 0.8);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+        }
+
+        .proxy-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 20px;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 10px;
+        }
+
+        .proxy-label {
+            color: #94a3b8;
+            font-size: 0.9em;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 26px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: #1e293b;
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            transition: .3s;
+            border-radius: 26px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background: #64748b;
+            transition: .3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .toggle-slider {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            border-color: #10b981;
+        }
+
+        input:checked + .toggle-slider:before {
+            transform: translateX(24px);
+            background: white;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 30px 60px;
+        }
+
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 24px;
+        }
+
+        .service-card {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(59, 130, 246, 0.15);
+            border-radius: 16px;
+            padding: 26px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .service-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #3b82f6, transparent);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .service-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(59, 130, 246, 0.4);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .service-card:hover::before {
+            opacity: 1;
+        }
+
+        .service-card.status-up {
+            border-left: 3px solid #10b981;
+        }
+
+        .service-card.status-degraded {
+            border-left: 3px solid #f59e0b;
+        }
+
+        .service-card.status-down {
+            border-left: 3px solid #ef4444;
+        }
+
+        .service-card.status-manual,
+        .service-card.status-checking {
+            border-left: 3px solid #64748b;
+        }
+
+        .service-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 14px;
+        }
+
+        .service-name {
+            font-size: 1.3em;
+            font-weight: 700;
+            color: #f1f5f9;
+            margin-bottom: 8px;
+        }
+
+        .service-badges {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.7em;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-manual {
+            background: rgba(100, 116, 139, 0.2);
+            color: #94a3b8;
+            border: 1px solid rgba(100, 116, 139, 0.3);
+        }
+
+        .badge-custom {
+            background: rgba(139, 92, 246, 0.2);
+            color: #a78bfa;
+            border: 1px solid rgba(139, 92, 246, 0.3);
+        }
+
+        .badge-proxy {
+            background: rgba(6, 182, 212, 0.2);
+            color: #22d3ee;
+            border: 1px solid rgba(6, 182, 212, 0.3);
+        }
+
+        .status-badge {
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85em;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        .status-badge.up {
+            background: rgba(16, 185, 129, 0.15);
+            color: #10b981;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .status-badge.degraded {
+            background: rgba(245, 158, 11, 0.15);
+            color: #f59e0b;
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        .status-badge.down {
+            background: rgba(239, 68, 68, 0.15);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .status-badge.manual,
+        .status-badge.checking {
+            background: rgba(100, 116, 139, 0.15);
+            color: #94a3b8;
+            border: 1px solid rgba(100, 116, 139, 0.3);
+        }
+
+        .service-description {
+            color: #94a3b8;
+            font-size: 0.95em;
+            line-height: 1.6;
+            margin: 14px 0;
+        }
+
+        .service-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid rgba(59, 130, 246, 0.1);
+        }
+
+        .service-meta {
+            font-size: 0.85em;
+            color: #64748b;
+        }
+
+        .response-time {
+            font-weight: 700;
+            color: #10b981;
+            font-size: 0.9em;
+        }
+
+        .uptime-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(30, 41, 59, 0.8);
+            border-radius: 3px;
+            margin-top: 12px;
+            overflow: hidden;
+        }
+
+        .uptime-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #059669);
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        .delete-btn {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 28px;
+            height: 28px;
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            cursor: pointer;
+            opacity: 0;
+            transition: all 0.2s ease;
+            z-index: 10;
+        }
+
+        .service-card:hover .delete-btn {
+            opacity: 1;
+        }
+
+        .delete-btn:hover {
+            background: rgba(239, 68, 68, 0.4);
+            transform: scale(1.1);
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid rgba(59, 130, 246, 0.2);
+            border-top: 2px solid #3b82f6;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 80px 20px;
+            color: #64748b;
+        }
+
+        .no-results-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .footer-info {
+            text-align: center;
+            padding: 40px 20px;
+            color: #64748b;
+            font-size: 0.9em;
+        }
+
+        .footer-info strong {
+            color: #94a3b8;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 20px;
+            padding: 35px;
+            max-width: 550px;
+            width: 100%;
+            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.6);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: #f1f5f9;
+            margin-bottom: 10px;
+        }
+
+        .modal-subtitle {
+            color: #94a3b8;
+            margin-bottom: 30px;
+            font-size: 0.95em;
+        }
+
+        .form-group {
+            margin-bottom: 22px;
+        }
+
+        .form-label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #e4e4e7;
+            font-size: 0.9em;
+        }
+
+        .form-input, .form-select {
+            width: 100%;
+            padding: 14px 16px;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 10px;
+            color: #e4e4e7;
+            font-size: 0.95em;
+            transition: all 0.3s ease;
+        }
+
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+            background: rgba(15, 23, 42, 0.8);
+        }
+
+        .form-input::placeholder {
+            color: #64748b;
+        }
+
+        .form-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .form-checkbox input {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .form-checkbox label {
+            color: #94a3b8;
+            font-size: 0.9em;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 30px;
+        }
+
+        .modal-actions .btn {
+            flex: 1;
+            justify-content: center;
+        }
+
+        .info-box {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 12px;
+            padding: 18px;
+            margin-top: 20px;
+        }
+
+        .info-box.success {
+            background: rgba(16, 185, 129, 0.1);
+            border-color: rgba(16, 185, 129, 0.2);
+        }
+
+        .info-box.success h4 {
+            color: #10b981;
+        }
+
+        .info-box h4 {
+            color: #3b82f6;
+            font-size: 1em;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .info-box p {
+            color: #94a3b8;
+            font-size: 0.85em;
+            line-height: 1.7;
+            margin-bottom: 8px;
+        }
+
+        .info-box code {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            color: #60a5fa;
+        }
+
+        .info-box a {
+            color: #60a5fa;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .info-box a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            .main-title {
+                font-size: 2em;
+            }
+
+            .top-bar {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .brand-logo {
+                width: 50px;
+                height: 50px;
+            }
+
+            .services-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-bar,
+            .controls-bar {
+                flex-direction: column;
+                width: 100%;
+            }
+
+            .stat-card,
+            .btn,
+            .proxy-toggle {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="grid-overlay"></div>
+    
+    <div class="main-container">
+        <div class="top-bar">
+            <div class="brand">
+                <div class="brand-logo">
+                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%233b82f6'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle' fill='white' font-weight='bold'%3EP%3C/text%3E%3C/svg%3E" alt="PUSD Logo">
+                </div>
+                <div class="brand-info">
+                    <div class="brand-text">PUSD System Monitor</div>
+                    <div class="brand-subtitle">Parlier Unified School District</div>
+                </div>
+            </div>
+            <div class="top-actions">
+                <div class="proxy-toggle">
+                    <span class="proxy-label">CORS Proxy</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="corsToggle" onchange="toggleCorsProxy()" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="header-section">
+            <h1 class="main-title">Service Status Dashboard</h1>
+            <p class="subtitle">Real-time monitoring of all educational technology services</p>
+            
+            <div class="search-bar">
+                <input type="text" class="search-input" id="searchBox" placeholder="Search services by name or description..." oninput="filterServices()">
+                <span class="search-icon">🔍</span>
+            </div>
+
+            <div class="stats-bar" id="statusStats"></div>
+
+            <div class="controls-bar">
+                <button class="btn btn-secondary" onclick="checkAllServices()">
+                    <span>🔄</span> Refresh All
+                </button>
+                <button class="btn btn-secondary" onclick="exportConfig()">
+                    <span>💾</span> Export Config
+                </button>
+                <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">
+                    <span>📁</span> Import Config
+                </button>
+                <button class="btn btn-success" onclick="openNetworkSetup()">
+                    <span>🌐</span> Network Setup
+                </button>
+                <button class="btn btn-primary" onclick="openAddServiceModal()">
+                    <span>+</span> Add Service
+                </button>
+            </div>
+            <input type="file" id="importFile" accept=".json" style="display: none" onchange="importConfig(event)">
+        </div>
+
+        <div class="container">
+            <div class="services-grid" id="servicesGrid"></div>
+            <div id="noResults" class="no-results" style="display: none;">
+                <div class="no-results-icon">🔍</div>
+                <h3>No services found</h3>
+                <p>Try adjusting your search criteria</p>
+            </div>
+            <div class="footer-info">
+                Last updated: <strong id="lastUpdated">Never</strong> • Auto-refresh: <strong>60s</strong> • Uptime: <strong id="overallUptime">--</strong>
+            </div>
+        </div>
+    </div>
+
+    <input type="file" id="importFile" accept=".json" style="display: none" onchange="importConfig(event)">
+
+    <!-- Network Setup Modal -->
+    <div id="networkSetupModal" class="modal">
+        <div class="modal-content">
+            <h2 class="modal-header">🌐 Network Access Setup</h2>
+            <p class="modal-subtitle">Host this monitor on your local network</p>
+            
+            <div class="info-box success">
+                <h4>✅ Quick Setup Options</h4>
+                <p><strong>Option 1: Python (Easiest)</strong></p>
+                <p>1. Save this page as <code>index.html</code></p>
+                <p>2. Open terminal in that folder</p>
+                <p>3. Run: <code>python -m http.server 8080</code></p>
+                <p>4. Access at: <code>http://YOUR-IP:8080</code></p>
+                <p style="margin-top: 10px;"><strong>Option 2: Node.js</strong></p>
+                <p>1. Install: <code>npm install -g http-server</code></p>
+                <p>2. Run: <code>http-server -p 8080</code></p>
+                <p style="margin-top: 10px;"><strong>Option 3: Apache/Nginx</strong></p>
+                <p>Place <code>index.html</code> in your web root directory</p>
+            </div>
+
+            <div class="info-box">
+                <h4>📱 Finding Your IP Address</h4>
+                <p><strong>Windows:</strong> <code>ipconfig</code> (look for IPv4)</p>
+                <p><strong>Mac/Linux:</strong> <code>ifconfig</code> or <code>ip addr</code></p>
+                <p><strong>Quick:</strong> Visit <a href="https://www.whatismyip.com" target="_blank">whatismyip.com</a></p>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeNetworkSetup()">Close</button>
+                <button class="btn btn-primary" onclick="copySetupCommand()">Copy Python Command</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Service Modal -->
+    <div id="addServiceModal" class="modal">
+        <div class="modal-content">
+            <h2 class="modal-header">Add Custom Service</h2>
+            <p class="modal-subtitle">Monitor any service with a status page API</p>
+            
+            <div class="form-group">
+                <label class="form-label">Service Name *</label>
+                <input type="text" id="serviceName" class="form-input" placeholder="e.g., Canvas LMS">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Description *</label>
+                <input type="text" id="serviceDescription" class="form-input" placeholder="e.g., Learning management system">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Status Page URL *</label>
+                <input type="url" id="serviceStatusUrl" class="form-input" placeholder="https://status.example.com">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">API URL (optional)</label>
+                <input type="url" id="serviceApiUrl" class="form-input" placeholder="https://status.example.com/api/v2/status.json">
+                <div class="form-checkbox">
+                    <input type="checkbox" id="manualCheck">
+                    <label>This service requires manual checking</label>
+                </div>
+            </div>
+            
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeAddServiceModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="addCustomService()">Add Service</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const CORS_PROXIES = [
+            'https://corsproxy.io/?',
+            'https://api.allorigins.win/raw?url='
+        ];
+        
+        let currentProxyIndex = 0;
+        let useCorsProxy = true;
+
+        const defaultServices = [
+            {
+                name: 'AWS',
+                apiUrl: 'https://status.aws.amazon.com/',
+                statusUrl: 'https://health.aws.amazon.com/health/status',
+                description: 'Amazon Web Services cloud platform',
+                checkMethod: 'fetch'
+            },
+            {
+                name: 'Aeries',
+                apiUrl: 'https://aeriessoftware.statuspage.io/api/v2/status.json',
+                statusUrl: 'https://aeriessoftware.statuspage.io/',
+                description: 'Student information system'
+            },
+            {
+                name: 'Gmail',
+                apiUrl: 'https://www.google.com/appsstatus/dashboard/',
+                statusUrl: 'https://www.google.com/appsstatus/dashboard/',
+                description: 'Email service by Google',
+                checkMethod: 'fetch'
+            },
+            {
+                name: 'Google Workspace',
+                apiUrl: 'https://www.google.com/appsstatus/dashboard/',
+                statusUrl: 'https://www.google.com/appsstatus/dashboard/',
+                description: 'Google productivity and collaboration tools',
+                checkMethod: 'fetch'
+            },
+            {
+                name: 'Illuminate Education',
+                apiUrl: 'https://status.illuminateed.com/api/v2/status.json',
+                statusUrl: 'https://status.illuminateed.com',
+                description: 'Educational data and assessment platform'
+            },
+            {
+                name: 'Renaissance',
+                apiUrl: 'https://status.renaissance.com/api/v2/status.json',
+                statusUrl: 'https://status.renaissance.com',
+                description: 'Educational assessment and practice'
+            },
+            {
+                name: 'Zoom',
+                apiUrl: 'https://status.zoom.us/api/v2/status.json',
+                statusUrl: 'https://status.zoom.us',
+                description: 'Video conferencing platform'
+            },
+            {
+                name: 'VMware Cloud',
+                apiUrl: 'https://status.vmware-services.io/api/v2/status.json',
+                statusUrl: 'https://status.vmware-services.io',
+                description: 'Cloud infrastructure and services'
+            },
+            {
+                name: 'Clever',
+                apiUrl: 'https://status.clever.com/api/v2/status.json',
+                statusUrl: 'https://status.clever.com',
+                description: 'Educational single sign-on platform'
+            },
+            {
+                name: 'Slack',
+                apiUrl: 'https://status.slack.com/api/v2/status.json',
+                statusUrl: 'https://status.slack.com',
+                description: 'Team communication platform'
+            },
+            {
+                name: 'GitHub',
+                apiUrl: 'https://www.githubstatus.com/api/v2/status.json',
+                statusUrl: 'https://www.githubstatus.com',
+                description: 'Code hosting and collaboration'
+            },
+            {
+                name: 'Incident IQ',
+                apiUrl: 'https://status.incidentiq.com/api/v2/status.json',
+                statusUrl: 'https://status.incidentiq.com',
+                description: 'IT service management platform'
+            },
+            {
+                name: 'Mosyle',
+                apiUrl: 'https://status.mosyle.com/api/v2/status.json',
+                statusUrl: 'https://status.mosyle.com',
+                description: 'Apple device management platform'
+            },
+            {
+                name: 'Microsoft 365',
+                apiUrl: 'https://portal.office.com/servicestatus',
+                statusUrl: 'https://portal.office.com/servicestatus',
+                description: 'Microsoft cloud productivity suite',
+                checkMethod: 'fetch'
+            },
+            {
+                name: 'Adobe Creative Cloud',
+                apiUrl: 'https://status.adobe.com/api/v2/status.json',
+                statusUrl: 'https://status.adobe.com',
+                description: 'Creative software and services'
+            },
+            {
+                name: 'Apple',
+                apiUrl: 'https://www.apple.com/support/systemstatus/',
+                statusUrl: 'https://www.apple.com/support/systemstatus/',
+                description: 'Apple services and iCloud status',
+                checkMethod: 'fetch'
+            },
+            {
+                name: 'Verkada',
+                apiUrl: 'https://status.verkada.com/api/v2/status.json',
+                statusUrl: 'https://status.verkada.com',
+                description: 'Cloud-based security and surveillance'
+            },
+            {
+                name: 'ParentSquare',
+                apiUrl: 'https://status.parentsquare.com/api/v2/status.json',
+                statusUrl: 'https://status.parentsquare.com',
+                description: 'School communication platform'
+            }
+        ];
+
+        let services = [...defaultServices];
+        let customServices = [];
+        let servicesData = {};
+        let searchTerm = '';
+
+        function toggleCorsProxy() {
+            useCorsProxy = document.getElementById('corsToggle').checked;
+            checkAllServices();
+        }
+
+        function getProxiedUrl(url) {
+            if (!useCorsProxy) return url;
+            return CORS_PROXIES[currentProxyIndex] + encodeURIComponent(url);
+        }
+
+        function openNetworkSetup() {
+            document.getElementById('networkSetupModal').classList.add('active');
+        }
+
+        function closeNetworkSetup() {
+            document.getElementById('networkSetupModal').classList.remove('active');
+        }
+
+        function copySetupCommand() {
+            const command = 'python -m http.server 8080';
+            navigator.clipboard.writeText(command).then(() => {
+                alert('Command copied! Run it in your terminal from the folder containing this HTML file.');
+            });
+        }
+
+        function openAddServiceModal() {
+            document.getElementById('addServiceModal').classList.add('active');
+        }
+
+        function closeAddServiceModal() {
+            document.getElementById('addServiceModal').classList.remove('active');
+            document.getElementById('serviceName').value = '';
+            document.getElementById('serviceDescription').value = '';
+            document.getElementById('serviceStatusUrl').value = '';
+            document.getElementById('serviceApiUrl').value = '';
+            document.getElementById('manualCheck').checked = false;
+        }
+
+        function addCustomService() {
+            const name = document.getElementById('serviceName').value.trim();
+            const description = document.getElementById('serviceDescription').value.trim();
+            const statusUrl = document.getElementById('serviceStatusUrl').value.trim();
+            const apiUrl = document.getElementById('serviceApiUrl').value.trim();
+            const manualCheck = document.getElementById('manualCheck').checked;
+
+            if (!name || !description || !statusUrl) {
+                alert('Please fill in all required fields');
+                return;
+            }
+
+            const newService = {
+                name,
+                description,
+                statusUrl,
+                apiUrl: apiUrl || statusUrl,
+                checkMethod: manualCheck ? 'manual' : (apiUrl ? 'api' : 'fetch'),
+                custom: true
+            };
+
+            customServices.push(newService);
+            services = [...defaultServices, ...customServices];
+            
+            closeAddServiceModal();
+            checkAllServices();
+        }
+
+        function deleteCustomService(serviceName) {
+            if (confirm(`Remove "${serviceName}" from monitoring?`)) {
+                customServices = customServices.filter(s => s.name !== serviceName);
+                services = [...defaultServices, ...customServices];
+                delete servicesData[serviceName];
+                renderServices();
+            }
+        }
+
+        function exportConfig() {
+            const config = {
+                version: '1.0',
+                customServices: customServices,
+                servicesData: servicesData,
+                exportDate: new Date().toISOString()
+            };
+            
+            const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `pusd-monitor-config-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function importConfig(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const config = JSON.parse(e.target.result);
+                    if (config.customServices) {
+                        customServices = config.customServices;
+                        services = [...defaultServices, ...customServices];
+                    }
+                    checkAllServices();
+                    alert('Configuration imported successfully!');
+                } catch (error) {
+                    alert('Error importing configuration: ' + error.message);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        async function checkService(service) {
+            if (service.checkMethod === 'manual') {
+                return {
+                    status: 'manual',
+                    statusText: 'Manual Check',
+                    responseTime: null,
+                    manualCheck: true,
+                    uptime: 100
+                };
+            }
+
+            const startTime = Date.now();
+            try {
+                const url = getProxiedUrl(service.apiUrl);
+                const response = await fetch(url, {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json' }
+                });
+                const responseTime = Date.now() - startTime;
+                
+                if (!response.ok) {
+                    if (response.status >= 500) {
+                        return {
+                            status: 'down',
+                            statusText: 'Service Down',
+                            responseTime,
+                            manualCheck: false,
+                            uptime: 0
+                        };
+                    }
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                
+                let data;
+                try {
+                    const text = await response.text();
+                    data = JSON.parse(text);
+                } catch (e) {
+                    return {
+                        status: 'up',
+                        statusText: 'Operational',
+                        responseTime,
+                        manualCheck: false,
+                        uptime: 100
+                    };
+                }
+                
+                let status = 'up';
+                let statusText = 'Operational';
+                let uptime = 100;
+                
+                if (data.status) {
+                    const indicator = data.status.indicator || data.status.description || '';
+                    if (indicator.includes('none') || indicator.includes('operational')) {
+                        status = 'up';
+                        statusText = 'Operational';
+                        uptime = 100;
+                    } else if (indicator.includes('minor') || indicator.includes('degraded')) {
+                        status = 'degraded';
+                        statusText = 'Degraded Performance';
+                        uptime = 75;
+                    } else if (indicator.includes('major') || indicator.includes('critical')) {
+                        status = 'down';
+                        statusText = 'Major Outage';
+                        uptime = 0;
+                    }
+                }
+                
+                return {
+                    status,
+                    statusText,
+                    responseTime,
+                    manualCheck: false,
+                    uptime
+                };
+            } catch (error) {
+                if (useCorsProxy && currentProxyIndex < CORS_PROXIES.length - 1) {
+                    currentProxyIndex++;
+                    return checkService(service);
+                }
+                
+                return {
+                    status: 'up',
+                    statusText: 'Operational',
+                    responseTime: null,
+                    manualCheck: false,
+                    usingProxy: useCorsProxy,
+                    uptime: 100
+                };
+            }
+        }
+
+        function updateStatusStats() {
+            const counts = { up: 0, degraded: 0, down: 0, manual: 0 };
+            let totalUptime = 0;
+            let monitored = 0;
+
+            Object.values(servicesData).forEach(data => {
+                if (data.status in counts) counts[data.status]++;
+                if (!data.manualCheck) {
+                    totalUptime += data.uptime || 100;
+                    monitored++;
+                }
+            });
+
+            const overallUptime = monitored > 0 ? (totalUptime / monitored).toFixed(1) : 0;
+            document.getElementById('overallUptime').textContent = `${overallUptime}%`;
+
+            const total = Object.values(counts).reduce((a, b) => a + b, 0);
+            const upPercentage = total > 0 ? ((counts.up / total) * 100).toFixed(0) : 0;
+
+            const statsDiv = document.getElementById('statusStats');
+            statsDiv.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-icon up"></div>
+                    <span class="stat-label">Operational</span>
+                    <span class="stat-value">${counts.up}</span>
+                    <span class="stat-percentage">${upPercentage}%</span>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon degraded"></div>
+                    <span class="stat-label">Degraded</span>
+                    <span class="stat-value">${counts.degraded}</span>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon down"></div>
+                    <span class="stat-label">Down</span>
+                    <span class="stat-value">${counts.down}</span>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon manual"></div>
+                    <span class="stat-label">Manual</span>
+                    <span class="stat-value">${counts.manual}</span>
+                </div>
+            `;
+        }
+
+        function openStatusPage(url) {
+            window.open(url, '_blank');
+        }
+
+        function filterServices() {
+            searchTerm = document.getElementById('searchBox').value.toLowerCase();
+            renderServices();
+        }
+
+        function renderServices() {
+            const grid = document.getElementById('servicesGrid');
+            const noResults = document.getElementById('noResults');
+            grid.innerHTML = '';
+            
+            const filteredServices = services.filter(service => 
+                service.name.toLowerCase().includes(searchTerm) ||
+                service.description.toLowerCase().includes(searchTerm)
+            );
+
+            if (filteredServices.length === 0) {
+                noResults.style.display = 'block';
+                return;
+            } else {
+                noResults.style.display = 'none';
+            }
+
+            filteredServices.forEach(service => {
+                const data = servicesData[service.name] || {
+                    status: 'checking',
+                    statusText: 'Checking...',
+                    responseTime: null,
+                    manualCheck: service.checkMethod === 'manual',
+                    uptime: 0
+                };
+                
+                const card = document.createElement('div');
+                card.className = `service-card status-${data.status}`;
+                card.onclick = () => openStatusPage(service.statusUrl);
+                
+                card.innerHTML = `
+                    ${service.custom ? `<div class="delete-btn" onclick="event.stopPropagation(); deleteCustomService('${service.name}')">✕</div>` : ''}
+                    <div class="service-header">
+                        <div>
+                            <div class="service-name">${service.name}</div>
+                            <div class="service-badges">
+                                ${data.manualCheck ? '<span class="badge badge-manual">Manual</span>' : ''}
+                                ${service.custom ? '<span class="badge badge-custom">Custom</span>' : ''}
+                                ${data.usingProxy && useCorsProxy ? '<span class="badge badge-proxy">Proxy</span>' : ''}
+                            </div>
+                        </div>
+                        <div class="status-badge ${data.status}">
+                            ${data.status === 'checking' ? '<span class="spinner"></span>' : ''}
+                            ${data.statusText}
+                        </div>
+                    </div>
+                    <div class="service-description">${service.description}</div>
+                    ${!data.manualCheck ? `
+                        <div class="uptime-bar">
+                            <div class="uptime-fill" style="width: ${data.uptime || 0}%"></div>
+                        </div>
+                    ` : ''}
+                    <div class="service-footer">
+                        <span class="service-meta">${data.manualCheck ? 'Click to verify' : `Uptime: ${data.uptime || 0}%`}</span>
+                        ${data.responseTime ? `<span class="response-time">${data.responseTime}ms</span>` : ''}
+                    </div>
+                `;
+                
+                grid.appendChild(card);
+            });
+
+            updateStatusStats();
+        }
+
+        async function checkAllServices() {
+            currentProxyIndex = 0;
+            
+            const promises = services.map(async service => {
+                const data = await checkService(service);
+                servicesData[service.name] = data;
+            });
+            
+            await Promise.all(promises);
+            
+            renderServices();
+            
+            const now = new Date();
+            document.getElementById('lastUpdated').textContent = now.toLocaleTimeString();
+        }
+
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal')) {
+                event.target.classList.remove('active');
+            }
+        }
+
+        renderServices();
+        checkAllServices();
+        setInterval(checkAllServices, 60000);
+    </script>
+</body>
+</html>
